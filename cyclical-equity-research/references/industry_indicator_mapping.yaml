@@ -1,0 +1,67 @@
+schema_version: 1
+selection: 按指标口径选择同一发布者和连续序列。补充来源用于独立核对，按实际产品标注样本与授权范围。
+industries:
+  hog:
+    name: 生猪
+    indicators:
+      - {indicator: 能繁母猪、商品猪存栏、实际出栏与猪肉产量, preferred: [china_nbs, china_moa], cross_check: [mysteel, sci, yongyi], basis: 全国季度值与行业月度样本分别记录}
+      - {indicator: 仔猪出生及价格、出栏均重、冻品库存与屠宰, preferred: [china_moa, mysteel, sci, yongyi], cross_check: [nahs, caaa], basis: 记录监测点、样本覆盖、头数与重量及定点屠宰口径}
+      - {indicator: 生猪现货价格、猪粮比、成本与养殖利润, preferred: [china_moa, china_ndrc, mysteel], cross_check: [sci, yongyi, cninfo], basis: 集贸活猪、规模场成交、猪肉零售和自繁自养利润分别记录}
+      - {indicator: 生猪期货价格、成交、持仓、仓单, preferred: [dce], cross_check: [eastmoney], basis: 具体 LH 合约及交割月，收盘价与结算价分别记录}
+      - {indicator: 猪肉进口与全球供需, preferred: [china_gacc, usda, faostat], cross_check: [un_comtrade], basis: 猪肉与猪杂碎按 HS 范围分别记录，产量与贸易来源分开}
+  lithium:
+    name: 锂矿与锂盐
+    indicators:
+      - {indicator: 电池级碳酸锂现货、库存与产量, preferred: [smm, mysteel], cross_check: [china_miit, china_gacc], basis: 规格、交付地区、产业链环节及吨 LCE 口径}
+      - {indicator: 碳酸锂期货, preferred: [gfex], cross_check: [eastmoney], basis: LC 具体交割月，按交易所交割规格}
+      - {indicator: 中国及全球资源、储量、矿山产量, preferred: [china_mnr, usgs], cross_check: [china_gacc], basis: 资源量与储量、原矿与锂含量分开}
+  copper:
+    name: 铜
+    indicators:
+      - {indicator: 铜价、交易所库存、铜精矿加工费, preferred: [lme, shfe, smm], cross_check: [china_gacc, cnmia], basis: 库存地域、交割品级、币种以及 TC/RC 口径}
+  aluminum:
+    name: 铝
+    indicators:
+      - {indicator: 铝价、仓单库存、电解铝有效产能, preferred: [shfe, smm, china_miit], cross_check: [lme, cnmia], basis: 交易所库存与社会库存分开，产能须考虑投产和停产}
+  steel:
+    name: 钢铁
+    indicators:
+      - {indicator: 粗钢产量、钢材库存、吨钢价差, preferred: [china_nbs, cisa, mysteel], cross_check: [china_miit, shfe, dce, worldsteel], basis: 全国总量、会员企业和样本分别记录，按品种核对原料配比}
+  coal:
+    name: 煤炭
+    indicators:
+      - {indicator: 原煤产量、库存、分品种煤价, preferred: [china_nbs, coalchina, mysteel], cross_check: [china_nea, china_ndrc, china_gacc], basis: 动力煤与焦煤、热值、港口/矿口、长协/现货分开}
+  photovoltaic:
+    name: 光伏
+    indicators:
+      - {indicator: 多晶硅价格、组件价格、有效产能及排产, preferred: [china_miit, cpia, smm], cross_check: [gfex, china_nea, china_gacc], basis: 硅料和组件按规格及单位分别记录，装机和排产分开}
+  chemical:
+    name: 化工
+    indicators:
+      - {indicator: 产品价格、库存、开工率、产品价差, preferred: [oilchem, sci, cpcif], cross_check: [100ppi, czce, shfe, ine, china_nbs], basis: 工艺、收率、装置和可销售规格匹配，现货和期货分别记录}
+  shipping:
+    name: 航运
+    indicators:
+      - {indicator: 运价、运力、船舶订单及吞吐量, preferred: [china_mot, sse_shipping], cross_check: [china_gacc], basis: 航线、船型、实际和名义运力分别记录；订单需要独立可核实发布者}
+  cement:
+    name: 水泥
+    indicators:
+      - {indicator: 水泥价格、熟料库存、开窑率、熟料和水泥产量, preferred: [ccement, china_nbs], cross_check: [digital_cement, mysteel], basis: 按区域与品种区分，样本库存和全国实际产量单列}
+  automotive:
+    name: 汽车
+    indicators:
+      - {indicator: 汽车产量、销量、经销商库存、动力电池装机, preferred: [caam, china_miit, china_nbs], cross_check: [china_gacc], basis: 出厂批发与终端零售分开，经销商库存需核实发布者}
+  rare_earth:
+    name: 稀土
+    indicators:
+      - {indicator: 稀土产量、储量、氧化物价格与贸易, preferred: [china_mnr, rare_earth_association, china_gacc], cross_check: [usgs, smm], basis: 稀土氧化物种类、配额期和单位分别记录}
+  panel:
+    name: 面板
+    indicators:
+      - {indicator: 电子信息制造与产线稼动率、库存、尺寸及技术别价格, preferred: [china_miit, cninfo], cross_check: [sse, szse, hkex], basis: 公司线别数据与行业总量分别记录；目录未指定统一面板高频报价}
+  cross_industry:
+    name: 跨行业宏观、交易与财务
+    indicators:
+      - {indicator: 国内宏观、工业利润、信用与外贸, preferred: [china_nbs, china_pboc, china_gacc, china_mofcom, china_safe], cross_check: [world_bank, imf, oecd], basis: 季调、当期和累计、现价与不变价、发布日期}
+      - {indicator: 企业财务、公告、股本与月度经营, preferred: [cninfo, sse, szse, bse, hkex], cross_check: [choice, wind, ifind], basis: 以发行人披露和适用市场为准，关注更正、分部、少数股东和同日股本}
+      - {indicator: 行业指数、市场与估值, preferred: [csi, sse, szse, hkex], cross_check: [choice, wind, ifind, eastmoney, akshare, tushare, baostock], basis: 指数口径、复权、估值日、成分历史与数据供应方}

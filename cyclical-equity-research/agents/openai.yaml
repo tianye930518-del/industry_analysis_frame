@@ -1,0 +1,4 @@
+interface:
+  display_name: "周期股投资研究分析框架"
+  short_description: "判断供给驱动行业的周期位置、市场预期和企业存续风险，并测算盈利弹性与估值"
+  default_prompt: "使用 $cyclical-equity-research 分析当前中国猪周期所处阶段，给出支持证据、反向证据和跟踪指标。"
