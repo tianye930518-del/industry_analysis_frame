@@ -48,13 +48,13 @@ footer{padding:32px 0 52px}.links{columns:2;column-gap:32px;font-size:14px}.link
 <section id="tokens">
 <div class="tag">LIVE DATA　/　每日更新 · UTC</div>
 <h2>OpenRouter 模型用量 · Top 50</h2>
-<p class="note">动态数据独立于下方 2026 年 12 月研究快照。每日北京时间 12:17 计划同步上一完整 UTC 日，GitHub 调度及数据发布可能延迟。</p>
+<p class="note">动态数据独立于下方 2026 年 12 月研究快照。北京时间每天 18:47 同步，次日 00:47 复查。数据取自 <a href="https://github.com/IAPS-AI/OpenRouter-OS-Rankings">IAPS-AI 公开镜像</a>，以实际上榜日期为准。</p>
 <div id="sync" role="status">正在读取公开数据…</div>
 <noscript>请启用 JavaScript 读取每日榜单。</noscript>
 <div id="dashboard" hidden>
 <div class="tools">
 <label>统计日 <select id="day"></select></label>
-<label>趋势区间 <select id="span"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option></select></label>
+<label>趋势区间 <select id="span"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option><option value="all">全部历史</option></select></label>
 <button id="download">下载当日 CSV</button>
 </div>
 <div class="grid" id="stats"></div>
@@ -83,8 +83,10 @@ function add(parent,tag,text){const node=document.createElement(tag);node.textCo
 const days=new Map();
 function chart(){
  const key=metric.value, end=day.value;
- const dates=[...days.keys()].filter(d=>d<=end&&d>offset(end,-Number(el('span').value)));
- const values=dates.map(d=>['all','sum'].includes(key)?days.get(d)[key]:days.get(d).map.get(key));
+ const dates=[],first=days.keys().next().value,limit=el('span').value;
+ for(let d=end;d>=first&&(limit==='all'||dates.length<Number(limit));d=offset(d,-1))dates.push(d);
+ dates.reverse();
+ const values=dates.map(d=>['all','sum'].includes(key)?days.get(d)?.[key]:days.get(d)?.map.get(key));
  const high=Math.max(1,...values.map(v=>Number(v||0)));
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('viewBox','0 0 940 255');svg.setAttribute('aria-label',metric.selectedOptions[0].text+' 每日 Token 量');
@@ -97,8 +99,9 @@ function chart(){
  const step=774/Math.max(dates.length-1,1);
  dates.forEach((d,i)=>{
   const v=values[i],x=119+i*step,h=180*Number(v||0)/high;
-  const title=d+'  ·  '+(v===undefined?'当日未进入 Top 50':fmt(v)+' Tokens');
-  const bar=draw('rect',{x:x-Math.min(26,step*.78)/2,y:205-Math.max(h,2),width:Math.min(26,step*.78),height:Math.max(h,2),fill:v===undefined?'#aaa':d===end?'#bd541d':'#1264aa'});
+  const title=d+'  ·  '+(!days.has(d)?'当日缺报':v===undefined?'当日未进入 Top 50':fmt(v)+' Tokens');
+  if(!days.has(d))draw('line',{x1:x,x2:x,y1:25,y2:205,stroke:'#bd541d','stroke-dasharray':'3 3'});
+  else draw('rect',{x:x-Math.min(26,step*.78)/2,y:205-Math.max(h,2),width:Math.min(26,step*.78),height:Math.max(h,2),fill:v===undefined?'#aaa':d===end?'#bd541d':'#1264aa'});
   const hit=draw('rect',{x:x-Math.min(40,step)/2,y:15,width:Math.min(40,step),height:195,fill:'transparent',tabindex:0,'aria-label':title});
   for(const ev of ['pointerenter','focus','click'])hit.addEventListener(ev,()=>el('point').textContent=title);
   if(i===dates.length-1||i%Math.ceil(dates.length/6)===0&&(dates.length-1-i)*step>100)
@@ -131,7 +134,7 @@ function render(){
  const old=metric.value;metric.options.length=2;
  for(const [name] of a.models)metric.add(new Option(name,name));
  metric.value=a.map.has(old)||old==='all'?old:'sum';
- el('credit').textContent='Source: OpenRouter (openrouter.ai/rankings), as of '+a.as_of+'.  本页按日汇总并计算占比与变化率。';
+ el('credit').textContent='Source: OpenRouter (openrouter.ai/rankings), as of '+a.as_of+'.  '+(a.source==='API'?'官方 API':'IAPS-AI 镜像')+' · 本页按日汇总并计算占比与变化率。';
  chart();rows();
 }
 day.onchange=render;metric.onchange=el('span').onchange=chart;el('filter').oninput=rows;
@@ -144,10 +147,10 @@ el('download').onclick=()=>{
 };
 async function start(){
  const repo='tianye930518-del/industry_analysis_frame';
- let payload;
- for(const url of ['https://raw.githubusercontent.com/'+repo+'/token-data/daily.json','https://api.github.com/repos/'+repo+'/contents/daily.json?ref=token-data']){
+ let payload,backup=false;
+ for(const url of ['https://raw.githubusercontent.com/'+repo+'/token-data/daily.json','https://api.github.com/repos/'+repo+'/contents/daily.json?ref=token-data','/industry_analysis_frame/initial.json']){
   try{const r=await fetch(url,{headers:{Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(12000)});
-   if(r.ok){payload=await r.json();if(payload.days)break}
+   if(r.ok){payload=await r.json();if(payload.days&&Object.keys(payload.days).length){backup=url.startsWith('/');break}}
   }catch{}
  }
  const dates=Object.keys(payload.days).sort();
@@ -155,12 +158,15 @@ async function start(){
  for(const d of dates){
   const raw=payload.days[d],models=raw.models.map(([k,v])=>[k,BigInt(v)]);
   const sum=models.reduce((n,row)=>n+row[1],0n),other=BigInt(raw.other);
-  days.set(d,{models,sum,other,all:sum+other,map:new Map(models),as_of:raw.as_of});
+  days.set(d,{models,sum,other,all:sum+other,map:new Map(models),source:raw.source,as_of:raw.as_of});
   day.add(new Option(d,d),0);
  }
  day.selectedIndex=0;
  const stale=day.value<offset(new Date().toISOString().slice(0,10),-1);
- el('sync').textContent='最新统计日 '+day.value+' UTC · 已收录 '+dates.length+' 天'+(stale?' · 尚未同步到昨日':'')+' · T = 万亿，B = 十亿';
+ const gaps=[];
+ for(let d=dates[0];d<day.value;d=offset(d,1))if(!days.has(d))gaps.push(d);
+ el('sync').textContent=(backup?'实时归档暂不可用，显示发布快照 · ':'')+'统计区间 '+dates[0]+' 至 '+day.value+' UTC · 已收录 '+dates.length+' 天'+(stale?' · 尚未同步到昨日':'')+' · T = 万亿，B = 十亿';
+ if(gaps.length)add(el('sync'),'div','缺报 '+gaps.length+' 天（橙色虚线） · '+gaps.slice(0,6).join('、')+(gaps.length>6?' 等':'')+'。不按零值计算。');
  render();el('dashboard').hidden=false;
 }
 start().catch(err=>{console.error(err);el('sync').textContent='暂时无法读取日榜，请稍后刷新或查看同步记录。'});
