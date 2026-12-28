@@ -23,13 +23,150 @@ summary{cursor:pointer;font-weight:650;color:#145880;padding:12px 0}details{marg
 footer{padding:32px 0 52px}.links{columns:2;column-gap:32px;font-size:14px}.links li{break-inside:avoid}
 @media(max-width:720px){.links{columns:1}header{padding:24px 0}article,figure{padding:13px}nav>div{gap:16px}section{padding:25px 0}figure:after{content:"左右滑动查看完整时间轴 →";font-size:12px;color:#516675}}
 @media print{nav,figure:after{display:none}header,header p,header article,header article strong,small{color:#19344b;background:white}figure,article,tr{break-inside:avoid}svg{min-width:0}.scroll{overflow:visible}td,th{padding:4px;font-size:10px}details:not([open])>*:not(summary){display:block}section{padding:14px 0}}
+
+#tokens .tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:15px 0}
+#tokens :is(select,button,input){max-width:100%;color:#16476a;background:white;border:1px solid #b6cbd8;border-radius:7px;padding:9px;font:inherit;font-size:14px}
+#tokens label{max-width:100%}
+#tokens strong{color:#1264aa}
+#tokens article{overflow-wrap:anywhere}
+#tokens button{cursor:pointer}
+#tokens button:hover{background:#edf6ff}
+#tokens .ranks{max-height:580px}
+#tokens th{position:sticky;top:0;z-index:1}
+#tokens :is(td,th):nth-child(2){text-align:left}
+#tokens td button{border:none;padding:0}
+#tokens figure{margin-top:16px}
+#sync{color:#14615b;background:#e4f2ee;padding:10px 14px;border-radius:7px;font-size:14px}
+@media print{#tokens .ranks{max-height:none}#tokens td button{font-size:9px}}
 </style></head><body id="top">
 <header><div><small>行业研究　 /　AI 硬件 × 软件　　2026.12.27</small>
 <h1>从算力扩张到软件盈利</h1>
 <p>高端 GPU 租金从 2025 年低位回升，模型调用价格却在下降。硬件与软件有机会同时增长，但 A 股软件公司的盈利改善还不够普遍。</p>
 <div class="grid"><article>硬件周期<strong>高景气 · 验证回报</strong>高端卡偏紧，消费卡承压</article><article>海外 H100 租金<strong>约 +50%</strong>Ornn · 2026 年 1 月至 12 月中旬</article><article>A 股软件景气度<strong>60 / 100</strong>牛市孕育期 · 确认参考线 70 分</article></div></div></header>
-<nav aria-label="报告目录"><div><a href="#cycle">01 周期对照</a><a href="#rent">02 算力租金</a><a href="#hard">03 硬件供需</a><a href="#soft">04 软件盈利</a><a href="#watch">05 拐点跟踪</a><a href="#sources">数据来源</a></div></nav>
+<nav aria-label="报告目录"><div><a href="#tokens">Token 日榜</a><a href="#cycle">01 周期对照</a><a href="#rent">02 算力租金</a><a href="#hard">03 硬件供需</a><a href="#soft">04 软件盈利</a><a href="#watch">05 拐点跟踪</a><a href="#sources">数据来源</a></div></nav>
 <main>
+<section id="tokens">
+<div class="tag">LIVE DATA　/　每日更新 · UTC</div>
+<h2>OpenRouter 模型用量 · Top 50</h2>
+<p class="note">动态数据独立于下方 2026 年 12 月研究快照。每日北京时间 12:17 计划同步上一完整 UTC 日，GitHub 调度及数据发布可能延迟。</p>
+<div id="sync" role="status">正在读取公开数据…</div>
+<noscript>请启用 JavaScript 读取每日榜单。</noscript>
+<div id="dashboard" hidden>
+<div class="tools">
+<label>统计日 <select id="day"></select></label>
+<label>趋势区间 <select id="span"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option><option value="365">365 天</option></select></label>
+<button id="download">下载当日 CSV</button>
+</div>
+<div class="grid" id="stats"></div>
+<figure>
+<div class="tools"><label>趋势 <select id="metric"><option value="sum">Top 50 合计</option><option value="all">全站合计</option></select></label><button id="resetChart">返回 Top 50</button></div>
+<div class="scroll" tabindex="0" id="series"></div>
+<div class="note" id="point" aria-live="polite"></div>
+</figure>
+<div class="tools"><h3>每日排行</h3><input type="search" id="filter" placeholder="搜索模型或厂商" aria-label="搜索模型或厂商"><span id="found"></span></div>
+<p class="note">点击模型查看历史。日变化与前一个 UTC 日相比，周变化与 7 天前相比。缺少对应榜单记录时显示“—”，未进入前 50 不代表用量为零。</p>
+<div class="scroll ranks" tabindex="0"><table><thead><tr><th>排名</th><th>模型 / 版本</th><th>Token 总量</th><th>全站占比</th><th>日变化</th><th>周变化</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+<p class="note" id="credit"></p>
+</div>
+<p class="note">统计输入与输出 Token 之和，按模型版本独立排名。全站合计包含榜外汇总 other。不同厂商的分词器有差异，平台用量不能直接换算为全行业算力需求或营收。<a href="https://openrouter.ai/rankings">OpenRouter 排行榜</a> · <a href="https://openrouter.ai/docs/api/api-reference/datasets/daily-token-totals-for-top-50-models">API 口径</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/tianye930518-del/industry_analysis_frame/actions/workflows/openrouter.yml">同步记录</a></p>
+</section>
+<script>
+(()=>{
+'use strict';
+const el=id=>document.getElementById(id), day=el('day'), metric=el('metric');
+const offset=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+const fmt=n=>n.toLocaleString('en-US');
+const compact=n=>n>=1e12?(Number(n)/1e12).toFixed(2)+' T':n>=1e9?(Number(n)/1e9).toFixed(2)+' B':fmt(n);
+const pct=(a,b)=>b?(Number(a)*100/Number(b)).toFixed(2)+'%':'—';
+const change=(a,b)=>b?(a>b?'+':'')+pct(a-b,b):'—';
+function add(parent,tag,text){const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+const days=new Map();
+function chart(){
+ const key=metric.value, end=day.value;
+ const dates=[...days.keys()].filter(d=>d<=end&&d>offset(end,-Number(el('span').value)));
+ const values=dates.map(d=>['all','sum'].includes(key)?days.get(d)[key]:days.get(d).map.get(key));
+ const high=Math.max(1,...values.map(v=>Number(v||0)));
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 940 255');svg.setAttribute('aria-label',metric.selectedOptions[0].text+' 每日 Token 量');
+ function draw(tag,attrs,text=''){const obj=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))obj.setAttribute(k,v);obj.textContent=text;svg.append(obj);return obj}
+ for(let i=0;i<=4;i++){
+  const y=205-i*45;
+  draw('line',{x1:112,x2:895,y1:y,y2:y,stroke:'#dce4e7'});
+  draw('text',{x:104,y:y+4,'text-anchor':'end',fill:'#516675'},compact(Math.round(high*i/4)));
+ }
+ const step=774/Math.max(dates.length-1,1);
+ dates.forEach((d,i)=>{
+  const v=values[i],x=119+i*step,h=180*Number(v||0)/high;
+  const title=d+'  ·  '+(v===undefined?'当日未进入 Top 50':fmt(v)+' Tokens');
+  const bar=draw('rect',{x:x-Math.min(26,step*.78)/2,y:205-Math.max(h,2),width:Math.min(26,step*.78),height:Math.max(h,2),fill:v===undefined?'#aaa':d===end?'#bd541d':'#1264aa'});
+  const hit=draw('rect',{x:x-Math.min(40,step)/2,y:15,width:Math.min(40,step),height:195,fill:'transparent',tabindex:0,'aria-label':title});
+  for(const ev of ['pointerenter','focus','click'])hit.addEventListener(ev,()=>el('point').textContent=title);
+  if(i===dates.length-1||i%Math.ceil(dates.length/6)===0&&(dates.length-1-i)*step>100)
+   draw('text',{x,y:232,'text-anchor':'middle',fill:'#264d6a'},d);
+  if(d===end)el('point').textContent=title;
+ });
+ el('series').replaceChildren(svg);
+}
+function rows(){
+ const d=day.value, curr=days.get(d), body=el('rankRows');
+ body.replaceChildren();
+ curr.models.forEach(([model,v],i)=>{
+  if(!model.toLowerCase().includes(el('filter').value.trim().toLowerCase()))return;
+  const tr=body.insertRow();tr.insertCell().textContent=i+1;
+  const button=add(tr.insertCell(),'button',model);
+  button.onclick=()=>{metric.value=model;chart();metric.scrollIntoView({block:'center'})};
+  tr.insertCell().textContent=fmt(v);
+  const share=tr.insertCell();share.textContent=pct(v,curr.all);
+  share.style.background='linear-gradient(to right,#d3eee8 '+pct(v,curr.all)+',transparent 0)';
+  for(const n of [1,7])tr.insertCell().textContent=change(v,days.get(offset(d,-n))?.map.get(model));
+ });
+ el('found').textContent=body.rows.length+' / 50';
+}
+function render(){
+ const d=day.value,a=days.get(d),prev=days.get(offset(d,-1)),stats=el('stats');
+ stats.replaceChildren();
+ for(const [name,value,info] of [['全站 Token',compact(a.all),'日变化 '+change(a.all,prev?.all)],['Top 50 合计',compact(a.sum),'日变化 '+change(a.sum,prev?.sum)],['Top 50 占比',pct(a.sum,a.all),'榜外 '+compact(a.other)],['Top 1 占比',pct(a.models[0][1],a.all),a.models[0][0]]]){
+  const card=add(stats,'article',name);add(card,'strong',value);add(card,'div',info).className='note';
+ }
+ const old=metric.value;metric.options.length=2;
+ for(const [name] of a.models)metric.add(new Option(name,name));
+ metric.value=a.map.has(old)||old==='all'?old:'sum';
+ el('credit').textContent='Source: OpenRouter (openrouter.ai/rankings), as of '+a.as_of+'.  本页按日汇总并计算占比与变化率。';
+ chart();rows();
+}
+day.onchange=render;metric.onchange=el('span').onchange=chart;el('filter').oninput=rows;
+el('resetChart').onclick=()=>{metric.value='sum';chart()};
+el('download').onclick=()=>{
+ const a=days.get(day.value),lines=['date,rank,model_permaslug,total_tokens,as_of'];
+ a.models.forEach(([name,v],i)=>lines.push([day.value,i+1,'"'+name.replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"',v,a.as_of].join(',')));
+ const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a');link.href=url;link.download='OpenRouter-Top50-'+day.value+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+async function start(){
+ const repo='tianye930518-del/industry_analysis_frame';
+ let payload;
+ for(const url of ['https://raw.githubusercontent.com/'+repo+'/token-data/daily.json','https://api.github.com/repos/'+repo+'/contents/daily.json?ref=token-data']){
+  try{const r=await fetch(url,{headers:{Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(12000)});
+   if(r.ok){payload=await r.json();if(payload.days)break}
+  }catch{}
+ }
+ const dates=Object.keys(payload.days).sort();
+ if(!dates.length){el('sync').textContent='等待首次同步 · 暂无已验证的日榜数据。';return}
+ for(const d of dates){
+  const raw=payload.days[d],models=raw.models.map(([k,v])=>[k,BigInt(v)]);
+  const sum=models.reduce((n,row)=>n+row[1],0n),other=BigInt(raw.other);
+  days.set(d,{models,sum,other,all:sum+other,map:new Map(models),as_of:raw.as_of});
+  day.add(new Option(d,d),0);
+ }
+ day.selectedIndex=0;
+ const stale=day.value<offset(new Date().toISOString().slice(0,10),-1);
+ el('sync').textContent='最新统计日 '+day.value+' UTC · 已收录 '+dates.length+' 天'+(stale?' · 尚未同步到昨日':'')+' · T = 万亿，B = 十亿';
+ render();el('dashboard').hidden=false;
+}
+start().catch(err=>{console.error(err);el('sync').textContent='暂时无法读取日榜，请稍后刷新或查看同步记录。'});
+})();
+</script>
+
 <section id="cycle"><div class="tag">01　/　历史参照</div><h2>硬件投资领先，应用盈利可以重叠</h2>
 <p>互联网企业在网络建设高峰之后逐步验证搜索广告、电商等商业模式。AI 企业今天已经能借助既有分发渠道触达用户，但每次推理仍有成本。应用能否留下利润，取决于效率提升、付费意愿和竞争强度。</p>
 <p class="note">两图为定性周期示意。纵轴表示各自的相对景气程度，横轴按关键事件等距排列，时间间隔不等。曲线无数值刻度，不能用来计算涨跌幅或预测股市底部。阴影标出各图观察终点。</p>
