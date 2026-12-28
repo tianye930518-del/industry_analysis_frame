@@ -33,3 +33,10 @@ class DailyRankings(unittest.TestCase):
         self.rows.pop()
         with self.assertRaises(ValueError):
             parse(self.payload, self.day, self.day)
+
+    def test_mirror_allows_only_whole_day_gaps(self):
+        days = parse(self.payload, self.day, date(2026, 1, 2), mirror=True)
+        self.assertEqual(list(days), [str(self.day)])
+        self.rows.pop()
+        with self.assertRaises(ValueError):
+            parse(self.payload, self.day, date(2026, 1, 2), mirror=True)
